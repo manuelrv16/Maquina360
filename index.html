@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Machine 360 · Vendomática</title>
+<style>
+:root {
+  color-scheme: light;
+  /* paleta Vendomática */
+  --vm: #0e9f7e; --vm-osc: #0a7c62; --vm-claro: #e4f5ef; --lima: #8cc63f; --amarillo: #f6c500; --grafito: #2f3437;
+  --page: #f2f5f3; --surface: #ffffff; --surface-2: #f3f6f4;
+  --ink: #1f2427; --ink-2: #5a6266; --ink-3: #8b9296;
+  --line: #e1e7e3; --axis: #bfc7c2; --grid: #ebefec;
+  --accent: var(--vm); --accent-soft: var(--vm-claro);
+  --s1: #0e9f7e; --s2: #f07c2a; --s3: #3a86c8; --s4: #e0a800; --s5: #8cc63f; --s6: #5b6b78; --s8: #d9433f;
+  --good: #3aa635; --warn: #f6c500; --serious: #f07c2a; --critical: #d9433f; --good-ink: #23801f;
+  --radius: 12px;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; min-height: 100vh; }
+
+/* ---------- cabecera */
+header { position: sticky; top: 0; z-index: 20; background: linear-gradient(100deg, var(--vm-osc) 0%, var(--vm) 55%, #4fb26a 100%); color: #fff; box-shadow: 0 2px 10px rgba(10, 80, 60, .18); }
+.barra { max-width: 1280px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 22px; align-items: center; flex-wrap: wrap; }
+.marca { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.logo { font-weight: 800; font-style: italic; font-size: 24px; letter-spacing: -.02em; line-height: 1; }
+.logo sup { font-size: 9px; font-style: normal; font-weight: 600; margin-left: 1px; }
+.marca .sep { width: 1px; align-self: stretch; background: rgba(255,255,255,.35); }
+.marca .app { font-weight: 650; font-size: 14px; line-height: 1.2; }
+.marca .app small { display: block; font-weight: 400; font-size: 12px; opacity: .85; }
+nav { display: flex; gap: 4px; }
+nav button { border: 0; background: transparent; color: rgba(255,255,255,.9); padding: 7px 14px; border-radius: 999px; font: inherit; font-weight: 600; cursor: pointer; }
+nav button:hover { background: rgba(255,255,255,.14); }
+nav button[aria-selected="true"] { background: #fff; color: var(--vm-osc); }
+.buscador { position: relative; flex: 1; min-width: 260px; max-width: 480px; margin-left: auto; }
+.buscador input { width: 100%; padding: 10px 14px; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font: inherit; box-shadow: inset 0 0 0 1px rgba(0,0,0,.04); }
+.buscador input:focus { outline: 3px solid var(--amarillo); outline-offset: 0; }
+.sugerencias { position: absolute; top: 100%; left: 0; right: 0; margin-top: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(0,0,0,.16); max-height: 420px; overflow: auto; display: none; color: var(--ink); }
+.sugerencias button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 8px 12px; font: inherit; color: var(--ink); cursor: pointer; border-bottom: 1px solid var(--line); }
+.sugerencias button:hover, .sugerencias button.activo { background: var(--accent-soft); }
+.sugerencias .sub { color: var(--ink-2); font-size: 12px; }
+.puntos { height: 4px; background: linear-gradient(90deg, var(--amarillo) 0 25%, var(--lima) 25% 50%, var(--vm) 50% 75%, var(--vm-osc) 75%); }
+
+/* ---------- contenido */
+main { max-width: 1280px; width: 100%; margin: 0 auto; padding: 22px 20px 30px; flex: 1; }
+.vista[hidden] { display: none; }
+h1 { font-size: 24px; margin: 0 0 4px; font-weight: 700; }
+h2 { font-size: 16px; margin: 0 0 12px; font-weight: 650; }
+h3 { font-size: 12.5px; margin: 0 0 10px; color: var(--vm-osc); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.sub { color: var(--ink-2); }
+.tarjeta { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.rejilla { display: grid; gap: 14px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); }
+.g3 { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--vm); border-radius: 10px; padding: 11px 14px; }
+.kpi .v { font-size: 22px; font-weight: 700; margin-top: 2px; white-space: nowrap; color: var(--ink); }
+.kpi .e { font-size: 12px; color: var(--ink-2); font-weight: 600; }
+.kpi .n { font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+dl.datos { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; margin: 0; }
+dl.datos dt { color: var(--ink-2); }
+dl.datos dd { margin: 0; font-weight: 500; overflow-wrap: anywhere; }
+.cabecera { display: flex; gap: 16px; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; margin-bottom: 16px; padding: 18px 20px; border-radius: var(--radius); background: linear-gradient(100deg, var(--vm-claro), #f4f9e9); border: 1px solid #d3ebe2; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--surface); color: var(--ink-2); border: 1px solid var(--line); }
+.chip.marca-chip { background: var(--vm); color: #fff; border-color: var(--vm); }
+.estado-ok::before, .estado-aviso::before, .estado-error::before { content: ""; width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.estado-ok::before { background: var(--good); } .estado-aviso::before { background: var(--warn); } .estado-error::before { background: var(--critical); }
+.alertas { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.alertas li { padding: 8px 12px; border-radius: 8px; background: #fff8e6; border-left: 4px solid var(--serious); }
+.alertas li.info { background: var(--surface-2); border-left-color: var(--s3); }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 650; color: var(--vm-osc); padding: 8px; border-bottom: 2px solid var(--vm-claro); position: sticky; top: 0; background: var(--surface); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.total td { font-weight: 700; border-top: 2px solid var(--line); }
+tr.desplegable { cursor: pointer; }
+tr.desplegable:hover td { background: var(--surface-2); }
+tr.detalle td { background: var(--surface-2); padding: 8px 8px 12px 28px; }
+.tabla-scroll { max-height: 520px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+.res-Dentro { color: var(--good-ink); font-weight: 600; } .res-Fuera { color: var(--critical); font-weight: 600; }
+.res-Pendiente-vencida { color: var(--critical); } .res-Pendiente-en-plazo { color: var(--ink-2); }
+.filtros { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+.filtros button { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 12px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; }
+.filtros button[aria-pressed="true"] { border-color: var(--vm); color: var(--vm-osc); background: var(--accent-soft); }
+.punto { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.vida { list-style: none; margin: 0; padding: 0 0 0 4px; max-height: 640px; overflow: auto; }
+.vida > li { display: grid; grid-template-columns: 92px 14px 1fr; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.vida .f { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 12px; padding-top: 1px; }
+.vida .punto { margin-top: 5px; }
+.vida .t { font-weight: 600; } .vida .d { color: var(--ink-2); font-size: 12px; }
+.vida ul.tareas { margin: 4px 0 0; padding-left: 18px; font-size: 12px; color: var(--ink); }
+.vida ul.tareas li { padding: 1px 0; }
+.carga { color: var(--ink-2); padding: 40px; text-align: center; }
+svg text { fill: var(--ink-2); font-size: 11px; font-family: inherit; }
+.grafico { position: relative; }
+.tooltip { position: fixed; pointer-events: none; background: var(--grafito); color: #fff; padding: 6px 9px; border-radius: 6px; font-size: 12px; z-index: 50; display: none; white-space: nowrap; }
+.nota { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
+
+/* ---------- inicio */
+.portada { display: grid; grid-template-columns: 1.15fr 1fr; border-radius: 16px; overflow: hidden; background: linear-gradient(160deg, var(--vm) 0%, #2fae84 55%, #a9cf6b 100%); color: #fff; min-height: 430px; box-shadow: 0 6px 24px rgba(10, 80, 60, .15); }
+.portada .texto { padding: 42px 40px; display: flex; flex-direction: column; justify-content: center; }
+.portada .deco { display: flex; gap: 6px; margin-bottom: 18px; }
+.portada .deco i { width: 7px; height: 7px; border-radius: 2px; background: var(--amarillo); display: inline-block; }
+.portada h1 { font-size: 34px; line-height: 1.1; font-weight: 800; text-transform: uppercase; margin-bottom: 12px; }
+.portada p { font-size: 15px; max-width: 520px; margin: 0 0 8px; opacity: .95; }
+.portada .foto { background: url("datos/img/vendo3.jpg") center 78% / cover no-repeat; min-height: 300px; }
+.portada .ejemplos { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 18px; }
+.portada .ejemplos button { border: 0; background: #fff; color: var(--vm-osc); border-radius: 999px; padding: 7px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.portada .ejemplos button:hover { background: var(--amarillo); color: var(--grafito); }
+.portada .nota { color: rgba(255,255,255,.85); }
+.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 16px; }
+.franja { margin-top: 16px; border-radius: 16px; overflow: hidden; background: #fff url("datos/img/vendo2.webp") center / cover no-repeat; height: 190px; border: 1px solid var(--line); }
+@media (max-width: 820px) { .portada { grid-template-columns: 1fr; } .portada .foto { min-height: 260px; } }
+
+/* ---------- pie */
+footer { background: var(--grafito); color: #d9dedb; margin-top: 10px; }
+footer .pie { max-width: 1280px; margin: 0 auto; padding: 16px 20px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+footer .pie b { color: #fff; }
+</style>
+</head>
+<body>
+<header>
+  <div class="barra">
+    <div class="marca">
+      <span class="logo">Vendomática<sup>®</sup></span>
+      <span class="sep"></span>
+      <span class="app">Machine 360<small>Ficha de vida de la máquina · <span id="corte">cargando…</span></small></span>
+    </div>
+    <nav role="tablist">
+      <button role="tab" data-vista="ficha" aria-selected="true">Máquina</button>
+      <button role="tab" data-vista="parque" aria-selected="false">Parque y SLA</button>
+      <button role="tab" data-vista="calidad" aria-selected="false">Calidad de datos</button>
+    </nav>
+    <div class="buscador">
+      <input id="q" type="search" autocomplete="off" placeholder="Buscar matrícula, código de barras, equipo SAP, PDV o cliente…" aria-label="Buscar máquina">
+      <div class="sugerencias" id="sug" role="listbox"></div>
+    </div>
+  </div>
+  <div class="puntos"></div>
+</header>
+
+<main>
+  <section class="vista" id="v-ficha"><div class="carga">Cargando máquinas…</div></section>
+  <section class="vista" id="v-parque" hidden></section>
+  <section class="vista" id="v-calidad" hidden></section>
+</main>
+
+<footer>
+  <div class="pie">
+    <span>Realizado por <b>Área Técnica Vendomática</b></span>
+    <span id="pie-corte">Datos de VEGA y SAP</span>
+  </div>
+</footer>
+<div class="tooltip" id="tt"></div>
+
+<script>
+const F360 = {
+  indice: [], resumen: null, grupos: {}, esperando: {},
+  recibirIndice(d) { this.indice = d; },
+  recibirResumen(d) { this.resumen = d; },
+  recibirGrupo(g, filas) {
+    const mapa = {}; for (const f of filas) mapa[f.matricula] = f;
+    this.grupos[g] = mapa; (this.esperando[g] || []).forEach(fn => fn(mapa)); delete this.esperando[g];
+  }
+};
+window.F360 = F360;
+
+const $ = s => document.querySelector(s);
+const esc = s => s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf0 = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 0 });
+const nf1 = new Intl.NumberFormat('es-PE', { maximumFractionDigits: 1 });
+const sol = v => v == null ? '—' : 'S/ ' + nf0.format(v);
+const n0 = v => v == null ? '—' : nf0.format(v);
+const n1 = v => v == null ? '—' : nf1.format(v);
+const pct = v => v == null ? '—' : nf1.format(v) + ' %';
+const fecha = v => v ? String(v).slice(0, 10).split('-').reverse().join('/') : '—';
+const hora = v => v && String(v).length > 10 ? String(v).slice(11, 16) : '';
+const fechaHora = v => v ? (fecha(v) + ' ' + hora(v)).trim() : '—';
+
+function cargarScript(src) {
+  return new Promise((ok, mal) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(s); });
+}
+function nombreGrupo(mat) { return [...mat.slice(-2)].map(c => c.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')).join(''); }
+function obtenerFicha(mat) {
+  const g = mat.slice(-2);
+  if (F360.grupos[g]) return Promise.resolve(F360.grupos[g][mat]);
+  return new Promise((ok, mal) => {
+    (F360.esperando[g] = F360.esperando[g] || []).push(m => ok(m[mat]));
+    if (F360.esperando[g].length === 1) cargarScript('datos/fichas/g_' + nombreGrupo(mat) + '.js').catch(mal);
+  });
+}
+
+// ------------------------------------------------------------ navegación
+function mostrarVista(v) {
+  document.querySelectorAll('nav button').forEach(b => b.setAttribute('aria-selected', b.dataset.vista === v));
+  document.querySelectorAll('.vista').forEach(s => s.hidden = s.id !== 'v-' + v);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
+  if (b.dataset.vista === 'ficha') { const m = /mat=([^&]+)/.exec(F360.ultimaFicha || ''); location.hash = m ? F360.ultimaFicha : ''; rutear(); }
+  else location.hash = 'vista=' + b.dataset.vista;
+});
+
+// ------------------------------------------------------------ buscador
+const q = $('#q'), sug = $('#sug'); let activos = [], pos = -1;
+function normal(s) { return (s || '').toString().toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+function buscar(texto) {
+  const t = normal(texto.trim()); if (t.length < 2) return [];
+  const exactos = [], empiezan = [], contienen = [];
+  for (const r of F360.indice) {
+    const claves = [r.mat, r.ori, r.cb, r.eq, r.pdv].map(normal);
+    if (claves.includes(t)) exactos.push(r);
+    else if (claves.some(c => c && c.startsWith(t))) empiezan.push(r);
+    else if (t.length >= 3 && (normal(r.cli).includes(t) || normal(r.mod).includes(t))) contienen.push(r);
+    if (exactos.length + empiezan.length > 60) break;
+  }
+  return exactos.concat(empiezan, contienen).slice(0, 40);
+}
+q.addEventListener('input', () => {
+  activos = buscar(q.value); pos = -1;
+  sug.innerHTML = activos.map((r, i) => `<button data-i="${i}"><b>${esc(r.mat)}</b> · ${esc(r.mod || '')} <span class="sub">· ${esc(r.est || '')}</span><div class="sub">${r.pdv ? 'PDV ' + esc(r.pdv) + ' · ' + esc(r.cli || '') : 'Sin PDV actual'}${r.cb ? ' · barras ' + esc(r.cb) : ''}${r.eq ? ' · equipo ' + esc(r.eq) : ''}</div></button>`).join('')
+    || (q.value.trim().length >= 2 ? '<div class="sub" style="padding:10px 12px">Sin resultados</div>' : '');
+  sug.style.display = sug.innerHTML ? 'block' : 'none';
+});
+q.addEventListener('keydown', e => {
+  const bs = sug.querySelectorAll('button');
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); pos = Math.max(0, Math.min(bs.length - 1, pos + (e.key === 'ArrowDown' ? 1 : -1))); bs.forEach((b, i) => b.classList.toggle('activo', i === pos)); bs[pos] && bs[pos].scrollIntoView({ block: 'nearest' }); }
+  if (e.key === 'Enter') { const r = activos[pos >= 0 ? pos : 0]; if (r) elegir(r.mat); }
+  if (e.key === 'Escape') sug.style.display = 'none';
+});
+sug.addEventListener('mousedown', e => { const b = e.target.closest('button'); if (b) elegir(activos[+b.dataset.i].mat); });
+document.addEventListener('click', e => { if (!e.target.closest('.buscador')) sug.style.display = 'none'; });
+function elegir(mat) { sug.style.display = 'none'; q.value = ''; location.hash = 'mat=' + encodeURIComponent(mat); }
+window.addEventListener('hashchange', rutear);
+function rutear() {
+  const m = /mat=([^&]+)/.exec(location.hash), vis = /vista=(\w+)/.exec(location.hash);
+  if (vis && document.getElementById('v-' + vis[1])) { mostrarVista(vis[1]); return; }
+  mostrarVista('ficha');
+  if (m) { F360.ultimaFicha = location.hash.slice(1); pintarFicha(decodeURIComponent(m[1])); } else pintarInicio();
+  scrollTo(0, 0);
+}
+
+// ------------------------------------------------------------ tooltip
+const tt = $('#tt');
+function tip(e, html) { tt.innerHTML = html; tt.style.display = 'block'; const x = Math.min(e.clientX + 14, innerWidth - tt.offsetWidth - 8); tt.style.left = x + 'px'; tt.style.top = (e.clientY + 14) + 'px'; }
+function sinTip() { tt.style.display = 'none'; }
+document.addEventListener('mousemove', e => { const el = e.target.closest('[data-tip]'); if (el) tip(e, el.dataset.tip); else sinTip(); });
+
+// ------------------------------------------------------------ gráficos (SVG)
+function barras(datos, { alto = 170, color = 'var(--s1)', fmt = n0, etiqueta = d => d.x } = {}) {
+  if (!datos.length) return '<div class="sub">Sin datos en el período.</div>';
+  const W = 620, H = alto, m = { t: 12, r: 8, b: 26, l: 46 };
+  const max = Math.max(1, ...datos.map(d => d.y)), iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const bw = iw / datos.length, ancho = Math.max(4, Math.min(34, bw - 4));
+  const ticks = [0, max / 2, max];
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  ticks.forEach(t => { const y = m.t + ih - ih * t / max; s += `<line x1="${m.l}" x2="${W - m.r}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${y + 4}" text-anchor="end">${esc(fmt(t))}</text>`; });
+  s += `<line x1="${m.l}" x2="${W - m.r}" y1="${m.t + ih}" y2="${m.t + ih}" stroke="var(--axis)"/>`;
+  const cada = Math.ceil(datos.length / 12);
+  datos.forEach((d, i) => {
+    const x = m.l + i * bw + (bw - ancho) / 2, h = ih * d.y / max, y = m.t + ih - h;
+    const r = Math.min(4, ancho / 2, h);
+    if (h > 0) s += `<path d="M${x},${m.t + ih} V${y + r} Q${x},${y} ${x + r},${y} H${x + ancho - r} Q${x + ancho},${y} ${x + ancho},${y + r} V${m.t + ih} Z" fill="${color}"/>`;
+    s += `<rect x="${m.l + i * bw}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="${esc(etiqueta(d))}: <b>${esc(fmt(d.y))}</b>"/>`;
+    if (i % cada === 0) s += `<text x="${m.l + i * bw + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(d.x)}</text>`;
+  });
+  return s + '</svg>';
+}
+function lineas(series, xs, { alto = 220, fmt = v => nf1.format(v) + ' %', min = null } = {}) {
+  const W = 620, H = alto, m = { t: 14, r: 64, b: 26, l: 40 };
+  const vals = series.flatMap(s => s.y).filter(v => v != null);
+  const lo = min ?? Math.floor(Math.min(...vals) / 5) * 5, hi = Math.ceil(Math.max(...vals) / 5) * 5;
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const X = i => m.l + (xs.length === 1 ? iw / 2 : iw * i / (xs.length - 1)), Y = v => m.t + ih - ih * (v - lo) / (hi - lo || 1);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img">`;
+  for (let t = lo; t <= hi; t += Math.max(5, Math.round((hi - lo) / 4 / 5) * 5)) s += `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--grid)"/><text x="${m.l - 6}" y="${Y(t) + 4}" text-anchor="end">${t}</text>`;
+  xs.forEach((x, i) => s += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(x)}</text>`);
+  const fin = [];
+  series.forEach(se => {
+    const pts = se.y.map((v, i) => v == null ? null : [X(i), Y(v)]).filter(Boolean);
+    s += `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${se.color}" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const u = pts[pts.length - 1]; if (u) fin.push({ x: u[0] + 8, y: u[1] + 4, t: se.nombre });
+  });
+  fin.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < fin.length; i++) if (fin[i].y - fin[i - 1].y < 13) fin[i].y = fin[i - 1].y + 13;
+  fin.forEach(l => s += `<text x="${l.x}" y="${l.y}" style="fill:var(--ink)">${esc(l.t)}</text>`);
+  xs.forEach((x, i) => {
+    const html = `<b>${esc(x)}</b><br>` + series.map(se => `${esc(se.nombre)}: ${se.y[i] == null ? '—' : esc(fmt(se.y[i]))}`).join('<br>');
+    const bw = iw / Math.max(1, xs.length - 1);
+    s += `<rect x="${X(i) - bw / 2}" y="${m.t}" width="${bw}" height="${ih}" fill="transparent" data-tip="${esc(html)}"/>`;
+    series.forEach(se => { if (se.y[i] != null) s += `<circle cx="${X(i)}" cy="${Y(se.y[i])}" r="4" fill="${se.color}" stroke="var(--surface)" stroke-width="2" pointer-events="none"/>`; });
+  });
+  return s + '</svg>';
+}
+function barrasH(datos, { fmt = v => nf1.format(v) + ' %', max = 100, color = 'var(--s1)', extra = () => '', ancho = 110 } = {}) {
+  return '<div style="display:grid;gap:8px">' + datos.map(d => `
+    <div data-tip="${esc(d.x)}: <b>${esc(fmt(d.y))}</b>${esc(extra(d))}" style="display:grid;grid-template-columns:${ancho}px 1fr 64px;gap:10px;align-items:center">
+      <span>${esc(d.x)}</span>
+      <span style="background:var(--surface-2);border-radius:4px;height:14px;display:block"><span style="display:block;height:14px;border-radius:0 4px 4px 0;width:${Math.max(0, Math.min(100, 100 * d.y / max))}%;background:${color}"></span></span>
+      <span class="num" style="text-align:right;font-variant-numeric:tabular-nums">${esc(fmt(d.y))}</span>
+    </div>`).join('') + '</div>';
+}
+const kpi = (e, val, n = '') => `<div class="kpi"><div class="e">${e}</div><div class="v">${val}</div>${n ? `<div class="n">${n}</div>` : ''}</div>`;
+
+// ------------------------------------------------------------ inicio
+function pintarInicio() {
+  const r = F360.resumen; if (!r) return;
+  document.title = 'Machine 360 · Vendomática';
+  const ej = F360.indice.filter(x => x.llc >= 25).sort((a, b) => b.cto - a.cto).slice(0, 4);
+  $('#v-ficha').innerHTML = `
+  <div class="portada">
+    <div class="texto">
+      <div class="deco"><i></i><i></i><i></i><i></i><i></i></div>
+      <h1>La historia de cada máquina</h1>
+      <p>Escribe arriba la matrícula, el código de barras, el equipo SAP, el código de PDV o el nombre del cliente.</p>
+      <p>La ficha junta llamadas, SLA, visitas de técnico, PDV, órdenes, repuestos y costo de ${n0(r.maquinas)} máquinas.</p>
+      <div class="ejemplos">${ej.map(x => `<button data-mat="${esc(x.mat)}">${esc(x.mat)} · ${esc(x.mod || '')}</button>`).join('')}</div>
+      <p class="nota">Ejemplos: máquinas con muchas llamadas y alto costo.</p>
+    </div>
+    <div class="foto" role="img" aria-label="Máquinas expendedoras Vendomática"></div>
+  </div>
+  <div class="cifras">
+    ${kpi('Máquinas en el maestro', n0(r.maquinas), n0(r.maquinas_en_pdv) + ' en un PDV')}
+    ${kpi('Llamadas 2026', n0(r.llamadas), r.visitas != null ? n0(r.visitas) + ' visitas de técnico' : '')}
+    ${kpi('SLA de campo', pct(r.sla_campo_v2), 'llamadas de técnico cerradas')}
+    ${kpi('Costo de máquina en repuestos', sol(r.costo_maquina), pct(r.pct_costo_identificado) + ' con matrícula')}
+  </div>
+  <div class="franja" role="img" aria-label="Vendomática, espacios de retail auto atendido"></div>`;
+  document.querySelectorAll('.ejemplos button').forEach(b => b.onclick = () => elegir(b.dataset.mat));
+}
+
+// ------------------------------------------------------------ visitas de técnico
+// En VEGA cada tarea del técnico es una fila: un preventivo con 4 tareas son 4 filas; aquí cuenta como 1.
+//   Preventivo = misma máquina + mismo día + mismo técnico (aunque registre las tareas a distinta hora).
+//   Visita correctiva = misma fecha y hora de inicio + mismo técnico.
+function agruparVisitas(ll, pv) {
+  const vistos = new Set(), grupos = new Map();
+  const agregar = (i, llamada) => {
+    if (i.id != null) { if (vistos.has(i.id)) return; vistos.add(i.id); }
+    const ini = i.ini || i.fecha || '';
+    const clave = i.prev ? 'P|' + ini.slice(0, 10) + '|' + (i.tecnico || '') : 'C|' + ini + '|' + (i.tecnico || '');
+    let g = grupos.get(clave);
+    if (!g) { g = { f: ini, prev: !!i.prev, tecnico: i.tecnico, taller: false, llamada, min: 0, tareas: [], horas: new Set() }; grupos.set(clave, g); }
+    if (ini < g.f) g.f = ini;
+    if (hora(ini)) g.horas.add(hora(ini));
+    if (i.tipo === 'Taller') g.taller = true;
+    g.min += i.min || 0;
+    g.tareas.push([i.trabajo || i.tipo, i.sistema].filter(Boolean).join(' · '));
+  };
+  ll.forEach(x => (x.visitas || []).forEach(i => agregar(i, x.id)));
+  pv.forEach(i => agregar(i, null));
+  return [...grupos.values()];
+}
+
+// ------------------------------------------------------------ ficha
+const TIPOS = {
+  'Activo':            { color: 'var(--s6)' },
+  'PDV':               { color: 'var(--s3)' },
+  'Llamada':           { color: 'var(--s2)' },
+  'Visita correctiva': { color: 'var(--s1)' },
+  'Preventivo':        { color: 'var(--s5)' },
+  'Orden SAP':         { color: 'var(--s4)' }
+};
+async function pintarFicha(mat) {
+  const v = $('#v-ficha');
+  v.innerHTML = '<div class="carga">Cargando ficha de ' + esc(mat) + '…</div>';
+  let f;
+  try { f = await obtenerFicha(mat); } catch (e) { v.innerHTML = '<div class="carga"><h1>No se pudo cargar</h1><p>' + esc(e.message) + '</p></div>'; return; }
+  if (!f) { v.innerHTML = '<div class="carga"><h1>Matrícula ' + esc(mat) + ' no encontrada</h1><p>No está en el maestro de máquinas.</p></div>'; return; }
+  const m = f.m, p = f.p || {}, ll = f.ll || [], pv = f.pv || [], ord = f.ord || [], est = f.est || [];
+  document.title = 'Máquina ' + m.matricula + ' · Machine 360 · Vendomática';
+
+  const visitas = agruparVisitas(ll, pv);
+  const nPrev = visitas.filter(x => x.prev).length, nCorr = visitas.length - nPrev;
+  const tareasPrev = visitas.filter(x => x.prev).reduce((a, x) => a + x.tareas.length, 0);
+
+  // ---- alertas automáticas
+  const al = [];
+  if (m.abiertas_campo > 0) al.push(`Tiene ${m.abiertas_campo} llamada(s) de campo abierta(s).`);
+  if (m.repeticiones_7d >= 2) al.push(`Repitió la misma avería en menos de 7 días ${m.repeticiones_7d} veces en el año: revisar la calidad de la reparación.`);
+  if (m.fallas_primeros_30d >= 2) al.push(`Falló ${m.fallas_primeros_30d} veces en sus primeros 30 días en el PDV actual: revisar el alistamiento en taller.`);
+  if (p.pct_costo_vs_modelo >= 90 && m.costo_anual_en_pdv) al.push(`Su costo anual en el PDV está en el ${p.pct_costo_vs_modelo} % más alto de su modelo (${p.maquinas_mismo_modelo} máquinas).`);
+  if (p.pct_llamadas_vs_modelo >= 90 && m.llamadas_campo > 3) al.push(`Tiene más llamadas de campo que el ${p.pct_llamadas_vs_modelo} % de las máquinas de su modelo.`);
+  if (m.ordenes_revisar_serie > 0) al.push(`${m.ordenes_revisar_serie} orden(es) SAP con serie y equipo que apuntan a máquinas distintas (dato a corregir en SAP).`);
+  if (m.salidas_sin_valor > 0) al.push({ info: true, t: `${m.salidas_sin_valor} salida(s) de repuesto con importe 0: el costo real es mayor al mostrado.` });
+  if (m.pdv_distintos_2026 > 1) al.push({ info: true, t: `Pasó por ${m.pdv_distintos_2026} PDV distintos en 2026.` });
+
+  // ---- series mensuales
+  const meses = {}; ll.filter(x => x.alcance === 'Campo').forEach(x => { const k = x.fecha.slice(0, 7); meses[k] = (meses[k] || 0) + 1; });
+  const mesesTodos = (F360.resumen?.sla_por_mes || []).map(x => x.mes);
+  const serieLl = mesesTodos.map(k => ({ x: k.slice(5) + '/' + k.slice(2, 4), y: meses[k] || 0, k }));
+  const costoMes = {}; ord.forEach(o => (o.rep || []).forEach(r => { if (o.clase !== 'ZC05' && r.costo) { const k = r.fecha.slice(0, 7); costoMes[k] = (costoMes[k] || 0) + r.costo; } }));
+  const ks = Object.keys(costoMes).sort(); let serieCo = [];
+  if (ks.length) { let [a, b] = ks[0].split('-').map(Number); const [za, zb] = ks[ks.length - 1].split('-').map(Number);
+    while (a < za || (a === za && b <= zb)) { const k = a + '-' + String(b).padStart(2, '0'); serieCo.push({ x: String(b).padStart(2, '0') + '/' + String(a).slice(2), y: Math.max(0, costoMes[k] || 0) }); b++; if (b > 12) { b = 1; a++; } } }
+
+  // ---- línea de vida
+  const ev = [];
+  if (m.fecha_compra) ev.push({ f: m.fecha_compra, g: 'Activo', t: 'Compra de la máquina', d: m.condicion_compra === 'Nuovo' ? 'Nueva' : (m.condicion_compra || '') });
+  if (m.fecha_primera_instalacion) ev.push({ f: m.fecha_primera_instalacion, g: 'Activo', t: 'Primera instalación en un PDV' });
+  if (m.fecha_llegada_maquina) ev.push({ f: m.fecha_llegada_maquina, g: 'PDV', t: 'Llega al PDV actual ' + (m.codigo_pdv || ''), d: m.razon_social });
+  est.filter(e => !e.actual).forEach(e => ev.push({ f: e.desde, g: 'PDV', t: 'Visto en PDV ' + e.pdv + ' (hasta ' + fecha(e.hasta) + ')', d: e.cliente }));
+  ll.forEach(x => ev.push({ f: x.fecha, g: 'Llamada', t: (x.averia || x.tipo || 'Llamada'), d: `${x.alcance} · ${x.res}${x.horas != null ? ' · ' + n1(x.horas) + ' h' : ''}${x.reinc7 ? ' · repite en 7 días' : ''} · PDV ${x.pdv || ''}` }));
+  visitas.forEach(g => {
+    const n = g.tareas.length;
+    const titulo = g.prev ? (n > 1 ? `Preventivo · ${n} tareas` : 'Preventivo · ' + g.tareas[0])
+                          : (n > 1 ? `Visita correctiva · ${n} trabajos` : g.tareas[0]);
+    const hs = [...g.horas].sort(), rango = hs.length > 1 ? hs[0] + ' a ' + hs[hs.length - 1] : hs[0];
+    const detalle = [g.taller ? 'En taller' : '', rango, g.tecnico, g.min ? n0(g.min) + ' min' : ''].filter(Boolean).join(' · ');
+    ev.push({ f: g.f, g: g.prev ? 'Preventivo' : 'Visita correctiva', t: titulo, d: detalle, tareas: n > 1 ? g.tareas : null });
+  });
+  ord.forEach(o => ev.push({ f: o.fecha, g: 'Orden SAP', t: `${o.tipo} (${o.clase})`, d: `Orden ${o.orden}${o.costo ? ' · ' + sol(o.costo) : ''}${o.texto ? ' · ' + o.texto : ''}` }));
+  ev.sort((a, b) => String(b.f).localeCompare(String(a.f)));
+
+  v.innerHTML = `
+  <div class="cabecera">
+    <div>
+      <div class="sub">Matrícula M.A</div>
+      <h1>${esc(m.matricula)} · ${esc(m.modelo || 'Modelo sin dato')}</h1>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+        <span class="chip marca-chip">${esc(m.estado || 'Sin estado')}</span>${m.tipo_ma ? `<span class="chip">${esc(m.tipo_ma)}</span>` : ''}
+        ${m.codigo_pdv ? `<span class="chip">PDV ${esc(m.codigo_pdv)}</span>` : ''}${m.cedi ? `<span class="chip">${esc(m.cedi)}</span>` : ''}
+      </div>
+    </div>
+    <div class="sub" style="text-align:right">Antigüedad <b style="color:var(--ink)">${n1(m.antiguedad_anios)} años</b><br>${m.dias_en_pdv != null ? `En el PDV actual hace <b style="color:var(--ink)">${n0(m.dias_en_pdv)} días</b>` : 'No está en un PDV'}</div>
+  </div>
+
+  <div class="kpis">
+    ${kpi('Llamadas de campo 2026', n0(m.llamadas_campo), m.llamadas_sac ? n0(m.llamadas_sac) + ' más de SAC/comercial' : '')}
+    ${kpi('SLA de campo', pct(m.sla_pct), m.llamadas_sla ? n0(m.llamadas_sla) + ' llamadas cerradas' : '')}
+    ${kpi('Tiempo típico de solución', m.horas_mediana != null ? n1(m.horas_mediana) + ' h' : '—', 'mediana, horas corridas')}
+    ${kpi('Repite en 7 días', n0(m.repeticiones_7d), 'misma avería')}
+    ${kpi('Visitas de técnico 2026', n0(visitas.length), n0(nPrev) + ' preventivos · ' + n0(nCorr) + ' correctivas')}
+    ${kpi('Preventivos 2026', n0(nPrev), nPrev ? n0(tareasPrev) + ' tareas realizadas' : 'sin preventivos')}
+    ${kpi('Órdenes SAP', n0(m.ordenes_sap), n0(m.ordenes_taller) + ' de taller (ZC15) · ' + n0(m.ordenes_correctivas) + ' ZC03')}
+    ${kpi('Costo en repuestos', sol(m.costo_repuestos), 'desde ene-2025 · sin ZC05')}
+    ${kpi('Costo en el PDV actual', sol(m.costo_en_pdv_actual), m.costo_anual_en_pdv != null ? sol(m.costo_anual_en_pdv) + ' por año' : '')}
+    ${kpi('Fallas en los primeros 30 días', m.fallas_primeros_30d == null ? '—' : n0(m.fallas_primeros_30d), 'desde su llegada al PDV')}
+  </div>
+
+  ${al.length ? `<div class="tarjeta" style="margin-top:14px"><h3>Alertas</h3><ul class="alertas">${al.map(a => typeof a === 'string' ? `<li>${esc(a)}</li>` : `<li class="info">${esc(a.t)}</li>`).join('')}</ul></div>` : ''}
+
+  <div class="rejilla g3" style="margin-top:14px">
+    <div class="tarjeta"><h3>Identidad</h3><dl class="datos">
+      <dt>Matrícula original</dt><dd>${esc(m.matricula_original || '—')}</dd>
+      <dt>Código de barras</dt><dd>${esc(m.codigo_barras || '—')}</dd>
+      <dt>Equipo SAP</dt><dd>${esc(m.equipo_sap || '—')}</dd>
+      <dt>Modelo</dt><dd>${esc(m.modelo || '—')} <span class="sub">(${esc(m.codigo_modelo || '')})</span></dd>
+      <dt>Posición</dt><dd>${esc(m.posicion || '—')}</dd>
+      <dt>Compra</dt><dd>${fecha(m.fecha_compra)} · ${m.condicion_compra === 'Nuovo' ? 'nueva' : esc(m.condicion_compra || '—')}</dd>
+      <dt>1.ª instalación</dt><dd>${fecha(m.fecha_primera_instalacion)}</dd>
+      <dt>Filial</dt><dd>${esc(m.filial || '—')}</dd></dl></div>
+    <div class="tarjeta"><h3>Dónde está hoy</h3>${m.codigo_pdv ? `<dl class="datos">
+      <dt>PDV</dt><dd>${esc(m.codigo_pdv)} · ${esc(m.razon_social || '')}</dd>
+      <dt>Dirección</dt><dd>${esc(m.direccion || '—')}${m.localizacion ? ' · ' + esc(m.localizacion) : ''}</dd>
+      <dt>Canal / CEDI</dt><dd>${esc(m.canal || '—')} · ${esc(m.cedi || '—')}</dd>
+      <dt>Apertura del PDV</dt><dd>${fecha(m.fecha_apertura_pdv)}</dd>
+      <dt>Llegada de la máquina</dt><dd>${fecha(m.fecha_llegada_maquina)}</dd>
+      <dt>Venta mensual</dt><dd>${n0(m.venta_mensual)}</dd>
+      <dt>Telemetría</dt><dd>${esc(m.telemetria || '—')}</dd>
+      <dt>Técnico titular</dt><dd>${esc(m.tecnico_titular || '—')}</dd></dl>` : '<p class="sub">La máquina no figura en la foto de PDV de VEGA (está en almacén, taller o dada de baja).</p>'}</div>
+    <div class="tarjeta"><h3>Frente a su modelo</h3><dl class="datos">
+      <dt>Máquinas del modelo en PDV</dt><dd>${n0(p.maquinas_mismo_modelo)}</dd>
+      <dt>Percentil de llamadas</dt><dd>${p.pct_llamadas_vs_modelo == null ? '—' : p.pct_llamadas_vs_modelo + ' (100 = la que más)'}</dd>
+      <dt>Percentil de costo anual</dt><dd>${p.pct_costo_vs_modelo == null || m.costo_anual_en_pdv == null ? '—' : p.pct_costo_vs_modelo}</dd>
+      <dt>Avería más frecuente</dt><dd>${esc(m.averia_frecuente || '—')}</dd>
+      <dt>Sistema más reparado</dt><dd>${esc(m.sistema_frecuente || '—')}</dd>
+      <dt>Repuesto más usado</dt><dd>${esc(m.repuesto_frecuente || '—')}</dd>
+      <dt>Último taller (ZC15)</dt><dd>${fecha(m.ultimo_taller)}</dd></dl></div>
+  </div>
+
+  <div class="rejilla g2" style="margin-top:14px">
+    <div class="tarjeta grafico"><h3>Llamadas de campo por mes (2026)</h3>${barras(serieLl, { etiqueta: d => d.k })}</div>
+    <div class="tarjeta grafico"><h3>Costo en repuestos por mes (S/)</h3>${barras(serieCo, { color: 'var(--s4)', fmt: v => nf0.format(v) })}</div>
+  </div>
+
+  <div class="rejilla g2" style="margin-top:14px">
+    <div class="tarjeta"><h3>Línea de vida</h3>
+      <div class="filtros" id="fv">${Object.entries(TIPOS).map(([k, t]) => `<button aria-pressed="true" data-g="${k}"><span class="punto" style="background:${t.color}"></span>${k} <span class="sub">${ev.filter(e => e.g === k).length}</span></button>`).join('')}</div>
+      <ul class="vida" id="vida"></ul>
+      <p class="nota">Un preventivo = mismo día y mismo técnico; una visita correctiva = misma fecha, hora y técnico. Debajo se listan sus tareas.</p></div>
+    <div class="tarjeta"><h3>PDV por los que pasó (VEGA 2026)</h3>
+      ${est.length ? `<div class="tabla-scroll" style="max-height:420px"><table><tr><th>PDV</th><th>Cliente</th><th>Desde</th><th>Hasta</th><th class="num">Eventos</th></tr>
+        ${est.map(e => `<tr><td>${esc(e.pdv)}${e.actual ? ' <span class="chip marca-chip">actual</span>' : ''}</td><td>${esc(e.cliente || '')}</td><td>${fecha(e.desde)}</td><td>${fecha(e.hasta)}</td><td class="num">${n0(e.eventos)}</td></tr>`).join('')}</table></div>` : '<p class="sub">Sin llamadas ni visitas en 2026.</p>'}
+      <p class="nota">Se reconstruye con las llamadas y visitas de 2026. La foto de PDV solo trae el PDV actual.</p>
+    </div>
+  </div>
+
+  <div class="tarjeta" style="margin-top:14px"><h3>Llamadas (${ll.length}) · clic para ver las visitas</h3>
+    ${ll.length ? `<div class="tabla-scroll"><table id="tll"><thead><tr><th>Fecha</th><th>Avería</th><th>Alcance</th><th>Técnico</th><th class="num">Horas</th><th class="num">Meta</th><th>Resultado</th><th>PDV</th></tr></thead><tbody>
+      ${ll.map((x, i) => `<tr class="desplegable" data-i="${i}"><td>${esc(x.fecha)}</td><td>${esc(x.averia || x.tipo || '')}${x.falla === 'BLOQUEANTE' ? ' <span class="chip">bloqueante</span>' : ''}${x.reinc7 ? ' <span class="chip">repite ≤7 d</span>' : ''}</td><td>${esc(x.alcance)}</td><td>${esc(x.tecnico || '')}</td><td class="num">${n1(x.horas)}</td><td class="num">${x.meta} h</td><td class="res-${esc((x.res || '').replace(/ /g, '-'))}">${esc(x.res)}</td><td>${esc(x.pdv || '')}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="sub">Sin llamadas en la descarga.</p>'}
+  </div>
+
+  <div class="tarjeta" style="margin-top:14px"><h3>Órdenes SAP (${ord.length}) · clic para ver los repuestos</h3>
+    ${ord.length ? `<div class="tabla-scroll"><table id="tor"><thead><tr><th>Fecha</th><th>Orden</th><th>Clase</th><th>Texto breve</th><th>Cómo se identificó</th><th class="num">Costo</th></tr></thead><tbody>
+      ${ord.map((o, i) => `<tr class="desplegable" data-i="${i}"><td>${fecha(o.fecha)}</td><td>${esc(o.orden)}</td><td>${esc(o.clase)} · ${esc(o.tipo)}</td><td>${esc(o.texto || '')}</td><td>${esc(o.origen)}${o.alerta !== 'OK' ? ' <span class="chip">revisar serie</span>' : ''}</td><td class="num">${o.costo == null ? '—' : sol(o.costo)}</td></tr>`).join('')}
+    </tbody></table></div>` : '<p class="sub">Sin órdenes SAP identificadas para esta matrícula.</p>'}
+  </div>`;
+
+  // línea de vida con filtros
+  const activosG = new Set(Object.keys(TIPOS));
+  const pintarVida = () => {
+    const lista = ev.filter(e => activosG.has(e.g)).slice(0, 600);
+    $('#vida').innerHTML = lista.map(e => `<li><span class="f">${fecha(e.f)}</span><span class="punto" style="background:${TIPOS[e.g].color}"></span><div><div class="t">${esc(e.t)}</div>${e.d ? `<div class="d">${esc(e.d)}</div>` : ''}${e.tareas ? `<ul class="tareas">${e.tareas.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div></li>`).join('') || '<li class="sub">Nada que mostrar.</li>';
+  };
+  document.querySelectorAll('#fv button').forEach(b => b.onclick = () => { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); on ? activosG.add(b.dataset.g) : activosG.delete(b.dataset.g); pintarVida(); });
+  pintarVida();
+
+  // filas desplegables
+  const desplegar = (id, html) => { const t = $(id); if (!t) return; t.addEventListener('click', e => { const tr = e.target.closest('tr.desplegable'); if (!tr) return; const sig = tr.nextElementSibling; if (sig && sig.classList.contains('detalle')) { sig.remove(); return; } tr.insertAdjacentHTML('afterend', `<tr class="detalle"><td colspan="9">${html(+tr.dataset.i)}</td></tr>`); }); };
+  desplegar('#tll', i => { const x = ll[i]; const vs = x.visitas || [];
+    return `<div><b>Llamada ${esc(x.id)}</b> · ${esc(x.tipo || '')} · servicio: ${esc(x.servicio)} · ejecutada: ${esc(x.ejec || 'no')}${x.dias_prev != null ? ` · ${n1(x.dias_prev)} días desde la atención anterior` : ''}</div>
+      ${x.descr ? `<div class="sub" style="margin:4px 0">${esc(x.descr)}</div>` : ''}
+      ${vs.length ? `<table style="margin-top:6px"><tr><th>Inicio</th><th>Trabajo realizado</th><th>Sistema</th><th>Técnico</th><th class="num">Min</th><th>¿Resuelto?</th></tr>${vs.map(i => `<tr><td>${esc(i.ini || i.fecha)}</td><td>${esc(i.trabajo || '')}</td><td>${esc(i.sistema || '')}</td><td>${esc(i.tecnico || '')}</td><td class="num">${n0(i.min)}</td><td>${esc(i.resuelto || '')}</td></tr>`).join('')}</table>` : '<div class="sub">Sin visita registrada en Intervenciones.</div>'}`; });
+  desplegar('#tor', i => { const o = ord[i]; const rs = o.rep || [];
+    return rs.length ? `<table><tr><th>Fecha</th><th>Material</th><th>Descripción</th><th>Movimiento</th><th>Lote</th><th class="num">Cant.</th><th class="num">Costo</th></tr>${rs.map(r => `<tr><td>${fecha(r.fecha)}</td><td>${esc(r.mat)}</td><td>${esc(r.descr)}</td><td>${esc(r.mov)}</td><td>${esc(r.lote || '')}</td><td class="num">${n1(r.cant)}</td><td class="num">${r.costo === 0 ? '<span class="chip">sin valor</span>' : sol(r.costo)}</td></tr>`).join('')}</table>` : '<div class="sub">Orden sin consumos en MB51 (o fuera del período ene-2025 en adelante).</div>'; });
+}
+
+// ------------------------------------------------------------ parque y SLA
+function pintarParque() {
+  const r = F360.resumen;
+  const xs = r.sla_por_mes.map(x => x.mes.slice(5) + '/' + x.mes.slice(2, 4));
+  $('#v-parque').innerHTML = `
+  <h1>Parque y SLA</h1><p class="sub">Corte de la descarga VEGA: ${esc(fechaHora(r.fecha_corte))}</p>
+  <div class="kpis" style="margin-top:12px">
+    ${kpi('Máquinas en el maestro', n0(r.maquinas), n0(r.maquinas_en_pdv) + ' en un PDV')}
+    ${kpi('Llamadas 2026', n0(r.llamadas), r.visitas != null ? n0(r.visitas) + ' visitas de técnico' : '')}
+    ${r.preventivos != null ? kpi('Preventivos 2026', n0(r.preventivos), n0(r.tareas_preventivas) + ' tareas') : ''}
+    ${kpi('SLA de campo', pct(r.sla_campo_v2), 'llamadas de técnico cerradas')}
+    ${kpi('Costo de máquina en repuestos', sol(r.costo_maquina), pct(r.pct_costo_identificado) + ' con matrícula')}
+  </div>
+  <div class="rejilla g2" style="margin-top:14px">
+    <div class="tarjeta grafico"><h3>SLA de campo por mes (% dentro de la meta)</h3>
+      ${lineas([{ nombre: 'SLA', color: 'var(--s1)', y: r.sla_por_mes.map(x => x.sla) }], xs)}
+      <p class="nota">Solo llamadas de técnico (campo) ya cerradas. Las de SAC no cuentan para el SLA.</p></div>
+    <div class="tarjeta"><h3>SLA de campo por CEDI</h3>
+      ${barrasH(r.sla_por_cedi.filter(x => x.n > 0).map(x => ({ x: x.cedi, y: x.sla, n: x.n, h: x.horas })), { extra: d => ` · ${nf0.format(d.n)} llamadas · mediana ${nf1.format(d.h)} h` })}
+      <p class="nota">Pasa el cursor sobre cada barra para ver las llamadas y el tiempo mediano.</p></div>
+  </div>
+  <div class="tarjeta" style="margin-top:14px"><h3>Detalle por mes</h3><table><tr><th>Mes</th><th class="num">Llamadas de campo cerradas</th><th class="num">SLA de campo</th></tr>
+    ${r.sla_por_mes.map(x => `<tr><td>${x.mes}</td><td class="num">${n0(x.n)}</td><td class="num">${pct(x.sla)}</td></tr>`).join('')}</table></div>`;
+}
+
+// ------------------------------------------------------------ calidad de datos
+function textoRegla(t) {
+  return String(t).replace(/^MA BD: /, 'Maestro de máquinas: ').replace(/MA BD/g, 'el maestro de máquinas').replace(/en Maestro/g, 'en el catálogo de PDV');
+}
+function contar(lista, clave) {
+  const m = new Map();
+  lista.forEach(x => { const k = clave(x) || 'Sin dato'; const a = m.get(k) || { k, n: 0, pdv: 0, llc: 0, cto: 0 };
+    a.n++; if (x.pdv) a.pdv++; if (x.llc > 0) a.llc++; if (x.cto > 0) a.cto++; m.set(k, a); });
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+function pintarCalidad() {
+  const r = F360.resumen, ix = F360.indice, tot = ix.length;
+  const porEstado = contar(ix, x => x.est);
+  const enPdv = ix.filter(x => x.pdv);
+  const porCedi = contar(enPdv, x => x.cedi);
+  const porModelo = contar(enPdv, x => x.mod).slice(0, 15);
+  const fila = (a, base) => `<tr><td>${esc(a.k)}</td><td class="num">${n0(a.n)}</td><td class="num">${pct(100 * a.n / base)}</td><td class="num">${n0(a.pdv)}</td><td class="num">${n0(a.llc)}</td><td class="num">${n0(a.cto)}</td></tr>`;
+  const cab = primera => `<tr><th>${primera}</th><th class="num">Máquinas</th><th class="num">%</th><th class="num">En un PDV</th><th class="num">Con llamadas 2026</th><th class="num">Con costo SAP</th></tr>`;
+  const total = (lista, base) => { const s = lista.reduce((a, x) => ({ n: a.n + x.n, pdv: a.pdv + x.pdv, llc: a.llc + x.llc, cto: a.cto + x.cto }), { n: 0, pdv: 0, llc: 0, cto: 0 });
+    return `<tr class="total"><td>Total</td><td class="num">${n0(s.n)}</td><td class="num">${pct(100 * s.n / base)}</td><td class="num">${n0(s.pdv)}</td><td class="num">${n0(s.llc)}</td><td class="num">${n0(s.cto)}</td></tr>`; };
+  const conCb = ix.filter(x => x.cb).length, conEq = ix.filter(x => x.eq).length;
+
+  $('#v-calidad').innerHTML = `
+  <h1>Calidad de datos</h1><p class="sub">Reglas que se revisan en cada carga. Actualizado: ${esc(fechaHora(r.construido))}</p>
+  <div class="tarjeta" style="margin-top:12px"><h3>Reglas de control</h3><table><tr><th>Regla</th><th>Estado</th><th class="num">Casos</th><th class="num">Total</th><th class="num">%</th></tr>
+    ${r.calidad.map(c => `<tr><td>${esc(textoRegla(c.regla))}</td><td><span class="chip estado-${c.estado.toLowerCase()}">${esc(c.estado)}</span></td><td class="num">${n0(c.problemas)}</td><td class="num">${n0(c.total)}</td><td class="num">${pct(c.pct)}</td></tr>`).join('')}</table></div>
+
+  <h2 style="margin-top:24px">Máquinas del maestro (${n0(tot)})</h2>
+  <div class="kpis">
+    ${kpi('Máquinas en el maestro', n0(tot), 'Archivo MA BD')}
+    ${kpi('En un PDV', n0(enPdv.length), pct(100 * enPdv.length / tot) + ' del maestro')}
+    ${kpi('Con llamadas de campo 2026', n0(ix.filter(x => x.llc > 0).length), 'al menos una')}
+    ${kpi('Con costo en repuestos', n0(ix.filter(x => x.cto > 0).length), 'órdenes SAP desde ene-2025')}
+    ${kpi('Con código de barras', n0(conCb), pct(100 * conCb / tot))}
+    ${kpi('Con equipo SAP', n0(conEq), pct(100 * conEq / tot))}
+  </div>
+  <div class="rejilla g2" style="margin-top:14px">
+    <div class="tarjeta"><h3>Por estado en el maestro</h3><div class="tabla-scroll"><table>${cab('Estado')}${porEstado.map(a => fila(a, tot)).join('')}${total(porEstado, tot)}</table></div></div>
+    <div class="tarjeta"><h3>Máquinas en un PDV por CEDI</h3>
+      ${barrasH(porCedi.map(a => ({ x: a.k, y: a.n, llc: a.llc })), { fmt: n0, max: Math.max(...porCedi.map(a => a.n)), extra: d => ` · ${nf0.format(d.llc)} con llamadas 2026` })}
+      <p class="nota">Pasa el cursor sobre cada barra para ver cuántas tuvieron llamadas.</p></div>
+  </div>
+  <div class="tarjeta" style="margin-top:14px"><h3>Modelos con más máquinas en PDV (top 15)</h3>
+    <div class="tabla-scroll"><table>${cab('Modelo')}${porModelo.map(a => fila(a, enPdv.length)).join('')}</table></div>
+    <p class="nota">% sobre las ${n0(enPdv.length)} máquinas que están en un PDV.</p></div>`;
+}
+
+// ------------------------------------------------------------ arranque
+Promise.all([cargarScript('datos/indice.js'), cargarScript('datos/resumen.js')])
+  .then(() => {
+    const corte = fecha(F360.resumen.fecha_corte);
+    $('#corte').textContent = 'corte ' + corte + ' · ' + nf0.format(F360.indice.length) + ' máquinas';
+    $('#pie-corte').textContent = 'Datos de VEGA y SAP · corte ' + corte;
+    pintarParque(); pintarCalidad(); rutear(); q.focus();
+  })
+  .catch(e => { $('#v-ficha').innerHTML = '<div class="carga"><h1>Faltan los datos</h1><p>La carpeta <b>datos</b> debe estar junto a este archivo index.html.</p><p class="sub">' + esc(e.message) + '</p></div>'; });
+</script>
+</body>
+</html>
